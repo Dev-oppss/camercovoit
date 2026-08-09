@@ -1,0 +1,11 @@
+{
+    "version": "3.11.0",
+    "app": {
+        "name": "covoit",
+        "bundleId": "com.example.covoit"
+    },
+    "main": {},
+    "experimental": {
+        "load_packages": true
+    }
+}
