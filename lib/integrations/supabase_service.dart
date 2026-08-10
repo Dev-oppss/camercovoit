@@ -1,7 +1,15 @@
+import 'dart:typed_data';
+
+import 'package:latlong2/latlong.dart';
+import 'package:geocoding/geocoding.dart';
 import 'package:nowa_runtime/nowa_runtime.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'package:covoit/globals/app_constants.dart';
-import 'dart:typed_data';
+import 'package:covoit/models/chat_message.dart';
+import 'package:covoit/models/notification_item.dart';
+import 'package:covoit/models/ride_offer.dart';
+import 'package:covoit/models/user_profile.dart';
 
 @NowaGenerated()
 class SupabaseService {
@@ -42,6 +50,13 @@ class SupabaseService {
     await Supabase.instance.client.auth.signInWithOtp(phone: phone);
   }
 
+  Future<AuthResponse> signInWithGoogle() async {
+    return Supabase.instance.client.auth.signInWithOAuth(
+      provider: Provider.google,
+      redirectTo: AppConstants.supabaseRedirectUrl,
+    );
+  }
+
   Future<AuthResponse> verifyOtp(String phone, String token) async {
     return await Supabase.instance.client.auth.verifyOTP(
       phone: phone,
@@ -64,6 +79,119 @@ class SupabaseService {
       return res;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<UserProfile?> getProfileModel(String userId) async {
+    final rawProfile = await getProfile(userId);
+    if (rawProfile == null) {
+      return null;
+    }
+    return UserProfile.fromSupabase(rawProfile);
+  }
+
+  Future<List<RideOffer>> getTrajetsMatching({
+    double departLat = 4.0511,
+    double departLng = 9.7679,
+    double arriveeLat = 3.848,
+    double arriveeLng = 11.5021,
+    int rayonMetres = 5000,
+  }) async {
+    try {
+      final res = await Supabase.instance.client.rpc(
+        'trajets_matching',
+        params: {
+          'p_depart': 'POINT(${departLng} ${departLat})',
+          'p_arrivee': 'POINT(${arriveeLng} ${arriveeLat})',
+          'p_rayon_metres': rayonMetres,
+        },
+      );
+      if (res is List) {
+        return res
+            .cast<Map<String, dynamic>>()
+            .map(RideOffer.fromSupabase)
+            .toList();
+      }
+      return [];
+    } catch (_) {
+      try {
+        final res = await Supabase.instance.client
+            .from('trajets')
+            .select('*, profiles!chauffeur_id(*)')
+            .eq('statut', 'programme');
+        return (res as List)
+            .cast<Map<String, dynamic>>()
+            .map(RideOffer.fromSupabase)
+            .toList();
+      } catch (_) {
+        return [];
+      }
+    }
+  }
+
+  Future<LatLng?> geocodeAddress(String address) async {
+    if (address.isEmpty) {
+      return null;
+    }
+    try {
+      final locations = await locationFromAddress(address);
+      if (locations.isEmpty) {
+        return null;
+      }
+      final location = locations.first;
+      return LatLng(location.latitude, location.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<RideOffer>> getTrajetsMatchingByAddresses({
+    required String departAddress,
+    required String arriveeAddress,
+    int rayonMetres = 5000,
+  }) async {
+    final departLocation = await geocodeAddress(departAddress);
+    final arriveeLocation = await geocodeAddress(arriveeAddress);
+
+    return getTrajetsMatching(
+      departLat: departLocation?.latitude ?? 4.0511,
+      departLng: departLocation?.longitude ?? 9.7679,
+      arriveeLat: arriveeLocation?.latitude ?? 3.848,
+      arriveeLng: arriveeLocation?.longitude ?? 11.5021,
+      rayonMetres: rayonMetres,
+    );
+  }
+
+  Future<List<NotificationItem>> getNotificationsModel(String userId) async {
+    try {
+      final res = await Supabase.instance.client
+          .from('notifications')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      return (res as List)
+          .cast<Map<String, dynamic>>()
+          .map(NotificationItem.fromSupabase)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<ChatMessage>> getMessagesForRide(String trajetId) async {
+    try {
+      final currentUserId = getCurrentUser()?.id ?? '';
+      final res = await Supabase.instance.client
+          .from('messages')
+          .select()
+          .eq('trajet_id', trajetId)
+          .order('created_at', ascending: true);
+      return (res as List)
+          .cast<Map<String, dynamic>>()
+          .map((json) => ChatMessage.fromSupabase(json, currentUserId))
+          .toList();
+    } catch (_) {
+      return [];
     }
   }
 
@@ -193,39 +321,6 @@ class SupabaseService {
         .select()
         .single();
     return res;
-  }
-
-  Future<List<Map<String, dynamic>>> getTrajetsMatching({
-    double departLat = 4.0511,
-    double departLng = 9.7679,
-    double arriveeLat = 3.848,
-    double arriveeLng = 11.5021,
-    int rayonMetres = 5000,
-  }) async {
-    try {
-      final res = await Supabase.instance.client.rpc(
-        'trajets_matching',
-        params: {
-          'p_depart': 'POINT(${departLng} ${departLat})',
-          'p_arrivee': 'POINT(${arriveeLng} ${arriveeLat})',
-          'p_rayon_metres': rayonMetres,
-        },
-      );
-      if (res is List) {
-        return List<Map<String, dynamic>>.from(res);
-      }
-      return [];
-    } catch (_) {
-      try {
-        final res = await Supabase.instance.client
-            .from('trajets')
-            .select('*, profiles!chauffeur_id(*)')
-            .eq('statut', 'programme');
-        return List<Map<String, dynamic>>.from(res);
-      } catch (e) {
-        return [];
-      }
-    }
   }
 
   Future<Map<String, dynamic>> createDemande({

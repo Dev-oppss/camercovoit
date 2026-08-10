@@ -31,27 +31,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
     try {
       final currentUser = SupabaseService().getCurrentUser();
       final userId = currentUser?.id ?? user.id;
-      final rawList = await SupabaseService().getNotifications(userId);
+      final notifs = await SupabaseService().getNotificationsModel(userId);
       if (!mounted) {
         return;
       }
-      final notifs = rawList
-          .map(
-            (n) => NotificationItem(
-              id: n['id'].toString() ?? '',
-              title:
-                  n['titre'] as String? ??
-                  n['title'] as String? ??
-                  'Notification',
-              message: n['message'] as String? ?? n['contenu'] as String? ?? '',
-              timeAgo: 'Récemment',
-              isRead: n['est_lu'] as bool? ?? n['isRead'] as bool? ?? false,
-              type: n['type'] as String? ?? 'system',
-            ),
-          )
-          .toList();
       setState(() {
-        appState.notifications = notifs;
+        appState.setNotifications(notifs);
         _isLoading = false;
       });
     } catch (_) {

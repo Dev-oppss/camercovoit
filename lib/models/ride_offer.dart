@@ -50,6 +50,33 @@ class RideOffer {
     );
   }
 
+  factory RideOffer.fromSupabase(Map<String, dynamic> json) {
+    final chauffeur = json['profiles'] as Map<String, dynamic>? ?? {};
+    return RideOffer(
+      id: json['id']?.toString() ?? '',
+      driverId: json['chauffeur_id']?.toString() ?? '',
+      driverName: chauffeur['nom_complet'] as String? ?? 'Chauffeur',
+      driverPhoto: chauffeur['avatar_url'] as String? ??
+          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      driverRating: (chauffeur['note_moyenne'] as num?)?.toDouble() ?? 4.8,
+      driverPhone: chauffeur['telephone'] as String? ?? '+237 600000000',
+      vehicleModel: json['vehicule_modele'] as String? ?? 'Véhicule vérifié',
+      vehicleColor: json['vehicule_couleur'] as String? ?? '',
+      vehiclePlate: json['vehicule_immatriculation'] as String? ?? '',
+      departureCity: (json['depart_nom'] as String? ?? 'Douala').split(' ').first,
+      departurePoint: json['depart_nom'] as String? ?? 'Douala - Akwa',
+      arrivalCity: (json['arrivee_nom'] as String? ?? 'Yaoundé').split(' ').first,
+      arrivalPoint: json['arrivee_nom'] as String? ?? 'Yaoundé - Bastos',
+      departureTime: json['date_depart'] as String? ?? 'Aujourd\'hui',
+      pricePerSeat: (json['prix_par_place'] as num?)?.toInt() ?? 3500,
+      availableSeats: (json['places_disponibles'] as num?)?.toInt() ?? 1,
+      totalSeats: (json['places_totales'] as num?)?.toInt() ?? 1,
+      matchPercentage: 98,
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0.0,
+      status: json['statut'] as String? ?? 'active',
+    );
+  }
+
   final String id;
 
   final String driverId;

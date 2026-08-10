@@ -44,47 +44,21 @@ class _PassengerHomePageState extends State<PassengerHomePage> {
       _errorMessage = null;
     });
     try {
-      final rawList = await SupabaseService().getTrajetsMatching();
+      final departure = _departureController.text.trim();
+      final arrival = _arrivalController.text.trim();
+      final offers = await SupabaseService().getTrajetsMatchingByAddresses(
+        departAddress: departure,
+        arriveeAddress: arrival,
+      );
       if (!mounted) {
         return;
       }
-      final offers = rawList.map((data) {
-        final chauffeur = data['profiles'] as Map<String, dynamic>? ?? {};
-        return RideOffer(
-          id: data['id'].toString() ?? '',
-          driverId: data['chauffeur_id'].toString() ?? '',
-          driverName: chauffeur['nom_complet'] as String? ?? 'Chauffeur',
-          driverPhoto:
-              chauffeur['avatar_url'] as String? ??
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-          driverRating: (chauffeur['note_moyenne'] as num?)?.toDouble() ?? 4.9,
-          driverPhone: chauffeur['telephone'] as String? ?? '+237 600000000',
-          vehicleModel: 'Véhicule vérifié',
-          vehicleColor: '',
-          vehiclePlate: '',
-          departureCity: (data['depart_nom'] as String? ?? 'Douala')
-              .split(' ')
-              .first,
-          departurePoint: data['depart_nom'] as String? ?? 'Douala - Akwa',
-          arrivalCity: (data['arrivee_nom'] as String? ?? 'Yaoundé')
-              .split(' ')
-              .first,
-          arrivalPoint: data['arrivee_nom'] as String? ?? 'Yaoundé - Bastos',
-          departureTime: data['date_depart'] as String? ?? 'Aujourd\'hui',
-          pricePerSeat: (data['prix_par_place'] as num?)?.toInt() ?? 3500,
-          availableSeats: (data['places_disponibles'] as num?)?.toInt() ?? 1,
-          totalSeats: (data['places_totales'] as num?)?.toInt() ?? 4,
-          matchPercentage: 98,
-          distanceKm: 240,
-          status: data['statut'] as String? ?? 'active',
-        );
-      }).toList();
       setState(() {
         _matchingOffers = offers;
         _isLoading = false;
       });
       final appState = AppState.of(context, listen: false);
-      appState.rideOffers = offers;
+      appState.setRideOffers(offers);
     } catch (e) {
       if (!mounted) {
         return;

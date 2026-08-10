@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:nowa_runtime/nowa_runtime.dart';
 import 'package:covoit/integrations/supabase_service.dart';
 import 'package:covoit/globals/app_state.dart';
-import 'package:covoit/route_map_painter.dart';
 import 'package:go_router/go_router.dart';
 
 @NowaGenerated()
@@ -20,43 +24,119 @@ class TripTrackingPage extends StatefulWidget {
 @NowaGenerated()
 class _TripTrackingPageState extends State<TripTrackingPage> {
   RealtimeChannel? _locationChannel;
+  StreamSubscription<Position>? _positionSubscription;
+  final MapController _mapController = MapController();
 
   double _driverLat = 4.0511;
-
   double _driverLng = 9.7679;
+  bool _locationPermissionGranted = false;
 
   @override
   void initState() {
     super.initState();
     _initBroadcastChannel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initLocationTracking();
+    });
   }
 
-  void _initBroadcastChannel() {
+  Future<void> _initLocationTracking() async {
+    final appState = AppState.of(context);
+    final isDriver = appState.user.role == 'chauffeur';
+    if (!isDriver) {
+      return;
+    }
+
+    final granted = await _ensureLocationPermission();
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _locationPermissionGranted = granted;
+    });
+
+    if (!granted) {
+      return;
+    }
+
     try {
-      _locationChannel = SupabaseService().subscribeLocationBroadcast((
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.best,
+      );
+      _updateLocation(position.latitude, position.longitude, recenter: true);
+    } catch (_) {}
+
+    _positionSubscription = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 10,
+      ),
+    ).listen((position) {
+      _updateLocation(position.latitude, position.longitude, recenter: true);
+    }, onError: (_) {});
+  }
+
+  Future<bool> _ensureLocationPermission() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return false;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+  }
+
+  void _updateLocation(double lat, double lng, {bool recenter = false}) {
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _driverLat = lat;
+      _driverLng = lng;
+    });
+
+    if (recenter) {
+      _mapController.move(LatLng(lat, lng), _mapController.zoom);
+    }
+
+    if (_locationChannel != null) {
+      SupabaseService().sendLocationBroadcast(
+        _locationChannel!,
         lat,
         lng,
-      ) {
-        if (!mounted) {
-          return;
-        }
-        setState(() {
-          _driverLat = lat;
-          _driverLng = lng;
-        });
-      });
-    } catch (_) {}
+      );
+    }
   }
 
   @override
   void dispose() {
+    _positionSubscription?.cancel();
     if (_locationChannel != null) {
       Supabase.instance.client.removeChannel(_locationChannel!);
     }
     super.dispose();
   }
 
-  void _broadcastCurrentPosition() {
+  void _broadcastCurrentPosition() async {
+    if (!await _ensureLocationPermission()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Autorisez la localisation pour diffuser votre position en direct.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     if (_locationChannel != null) {
       SupabaseService().sendLocationBroadcast(
         _locationChannel!,
@@ -189,17 +269,42 @@ class _TripTrackingPageState extends State<TripTrackingPage> {
             Expanded(
               child: Stack(
                 children: [
-                  Container(
-                    width: double.infinity,
-                    color: const Color(0xFFE5E7EB),
-                    child: Stack(
+                  Positioned.fill(
+                    child: FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        center: LatLng(_driverLat, _driverLng),
+                        zoom: 13,
+                        minZoom: 3,
+                        maxZoom: 18,
+                      ),
                       children: [
-                        Positioned.fill(
-                          child: CustomPaint(painter: RouteMapPainter()),
+                        TileLayer(
+                          urlTemplate:
+                              'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          subdomains: const ['a', 'b', 'c'],
+                          userAgentPackageName: 'cm.covoit.app',
                         ),
-                        Positioned(
-                          top: 140,
-                          left: 120,
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: LatLng(_driverLat, _driverLng),
+                              width: 52,
+                              height: 52,
+                              builder: (context) => const Icon(
+                                Icons.location_on,
+                                color: Color(0xFFD85A30),
+                                size: 40,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: 140,
+                    left: 120,
                           child: Column(
                             children: [
                               Container(
@@ -306,56 +411,79 @@ class _TripTrackingPageState extends State<TripTrackingPage> {
                                 ),
                               ],
                             ),
-                            child: Row(
+                            child: Column(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFF10B981,
-                                    ).withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.timer_outlined,
-                                    color: Color(0xFF10B981),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Position GPS diffusée en direct',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF1A1A1A),
-                                        ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: const Color(
+                                          0xFF10B981,
+                                        ).withOpacity(0.1),
+                                        shape: BoxShape.circle,
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        isDriver
-                                            ? 'Appuyez pour émettre votre position aux passagers'
-                                            : 'Position reçue en temps réel via Supabase Broadcast',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: Color(0xFF64748B),
-                                        ),
+                                      child: const Icon(
+                                        Icons.timer_outlined,
+                                        color: Color(0xFF10B981),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                if (isDriver)
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.my_location,
-                                      color: Color(0xFF534AB7),
                                     ),
-                                    onPressed: _broadcastCurrentPosition,
-                                  ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Position GPS diffusée en direct',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF1A1A1A),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            isDriver
+                                                ? 'Appuyez pour émettre votre position aux passagers'
+                                                : 'Position reçue en temps réel via Supabase Broadcast',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (isDriver)
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.my_location,
+                                          color: Color(0xFF534AB7),
+                                        ),
+                                        onPressed: _broadcastCurrentPosition,
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Coordonnées : ${_driverLat.toStringAsFixed(5)}, ${_driverLng.toStringAsFixed(5)}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF475569),
+                                        ),
+                                      ),
+                                    ),
+                                    if (isDriver && !_locationPermissionGranted)
+                                      const Icon(
+                                        Icons.warning_amber_rounded,
+                                        color: Color(0xFFF97316),
+                                      ),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
@@ -363,6 +491,27 @@ class _TripTrackingPageState extends State<TripTrackingPage> {
                       ],
                     ),
                   ),
+                  if (isDriver && !_locationPermissionGranted)
+                    Positioned(
+                      bottom: 24,
+                      left: 24,
+                      right: 24,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFF59E0B)),
+                        ),
+                        child: const Text(
+                          'Veuillez autoriser la localisation pour partager votre position GPS en direct.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF92400E),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

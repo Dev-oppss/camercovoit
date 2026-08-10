@@ -47,32 +47,12 @@ class _DriverHomePageState extends State<DriverHomePage> {
             if (!mounted) {
               return;
             }
-            final requests = data.map((d) {
-              final passager = d['profiles'] as Map<String, dynamic>? ?? {};
-              return RideRequest(
-                id: d['id'].toString() ?? '',
-                rideId: d['trajet_id'].toString() ?? '',
-                passengerId: d['passager_id'].toString() ?? '',
-                passengerName: passager['nom_complet'] as String? ?? 'Passager',
-                passengerPhoto:
-                    passager['avatar_url'] as String? ??
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-                passengerRating:
-                    (passager['note_moyenne'] as num?)?.toDouble() ?? 4.8,
-                passengerPhone:
-                    passager['telephone'] as String? ?? '+237 600000000',
-                pickupPoint:
-                    d['lieu_prise_en_charge'] as String? ?? 'Départ GPS',
-                dropoffPoint: d['lieu_depot'] as String? ?? 'Arrivée',
-                seatsRequested: (d['nombre_places'] as num?)?.toInt() ?? 1,
-                priceTotal: (d['prix_total'] as num?)?.toInt() ?? 3500,
-                status: d['statut'] as String? ?? 'pending',
-                timestamp: 'En direct',
-              );
-            }).toList();
+            final requests = List<Map<String, dynamic>>.from(data)
+                .map(RideRequest.fromSupabase)
+                .toList();
             final appState = AppState.of(context, listen: false);
             setState(() {
-              appState.rideRequests = requests;
+              appState.setRideRequests(requests);
             });
           }, onError: (_) {});
     } catch (_) {}
@@ -227,14 +207,38 @@ class _DriverHomePageState extends State<DriverHomePage> {
                           final price =
                               int.tryParse(priceController.text.trim()) ?? 3500;
                           final appState = AppState.of(context, listen: false);
-                          final currentUser = SupabaseService()
-                              .getCurrentUser();
+                          final currentUser = SupabaseService().getCurrentUser();
                           final driverId = currentUser?.id ?? appState.user.id;
                           try {
+                            final departCoordinates = await SupabaseService()
+                                .geocodeAddress(departure);
+                            final arriveeCoordinates = await SupabaseService()
+                                .geocodeAddress(arrival);
+
+                            if (departCoordinates == null || arriveeCoordinates == null) {
+                              setModalState(() => isPublishing = false);
+                              if (!context.mounted) {
+                                return;
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: Colors.red.shade700,
+                                  content: const Text(
+                                    'Impossible de géocoder le départ ou la destination. Vérifiez l’adresse.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
                             await SupabaseService().createTrajet(
                               chauffeurId: driverId,
                               departNom: departure,
                               arriveeNom: arrival,
+                              departLat: departCoordinates.latitude,
+                              departLng: departCoordinates.longitude,
+                              arriveeLat: arriveeCoordinates.latitude,
+                              arriveeLng: arriveeCoordinates.longitude,
                               dateDepart: time,
                               prixParPlace: price,
                               placesDisponibles: selectedSeats,

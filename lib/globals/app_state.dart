@@ -119,6 +119,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setUser(UserProfile profile) {
+    user = profile;
+    notifyListeners();
+  }
+
+  void setRideOffers(List<RideOffer> offers) {
+    rideOffers = offers;
+    notifyListeners();
+  }
+
+  void setRideRequests(List<RideRequest> requests) {
+    rideRequests = requests;
+    notifyListeners();
+  }
+
+  void setChatMessages(List<ChatMessage> messages) {
+    chatMessages = messages;
+    notifyListeners();
+  }
+
+  void setNotifications(List<NotificationItem> notifs) {
+    notifications = notifs;
+    notifyListeners();
+  }
+
+  void setActiveTrackingRide(RideOffer? ride) {
+    activeTrackingRide = ride;
+    notifyListeners();
+  }
+
+  void setActiveRequest(RideRequest? request) {
+    activeRequest = request;
+    notifyListeners();
+  }
+
   void createRideOffer({
     required String departure,
     required String arrival,

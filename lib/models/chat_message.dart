@@ -24,6 +24,19 @@ class ChatMessage {
     );
   }
 
+  factory ChatMessage.fromSupabase(Map<String, dynamic> json, String currentUserId) {
+    final senderId = json['expediteur_id']?.toString() ?? '';
+    return ChatMessage(
+      id: json['id']?.toString() ?? '',
+      rideId: json['trajet_id']?.toString() ?? '',
+      senderId: senderId,
+      senderName: senderId == currentUserId ? 'Moi' : 'Chauffeur',
+      text: json['contenu'] as String? ?? '',
+      time: json['created_at']?.toString() ?? 'En direct',
+      isMe: senderId == currentUserId,
+    );
+  }
+
   final String id;
 
   final String rideId;

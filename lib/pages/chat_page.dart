@@ -28,6 +28,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    _loadInitialMessages();
     _subscribeToMessages();
   }
 
@@ -37,12 +38,35 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
+  Future<void> _loadInitialMessages() async {
+    final appState = AppState.of(context, listen: false);
+    final rideId = appState.activeTrackingRide?.id ?? 'ride_1';
+    try {
+      final messages = await SupabaseService().getMessagesForRide(rideId);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        appState.setChatMessages(messages);
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   void _subscribeToMessages() {
     try {
       final appState = AppState.of(context, listen: false);
       final rideId = appState.activeTrackingRide?.id ?? 'ride_1';
       _messagesSub = Supabase.instance.client
           .from('messages')
+          .select()
+          .eq('trajet_id', rideId)
           .stream(primaryKey: ['id'])
           .listen(
             (data) {
@@ -50,20 +74,11 @@ class _ChatPageState extends State<ChatPage> {
                 return;
               }
               final currentUserId = appState.user.id;
-              final list = data.map((m) {
-                final expId = m['expediteur_id'].toString() ?? '';
-                return ChatMessage(
-                  id: m['id'].toString() ?? '',
-                  rideId: m['trajet_id'].toString() ?? rideId,
-                  senderId: expId,
-                  senderName: expId == currentUserId ? 'Moi' : 'Chauffeur',
-                  text: m['contenu'].toString() ?? '',
-                  time: 'En direct',
-                  isMe: expId == currentUserId,
-                );
-              }).toList();
+              final list = List<Map<String, dynamic>>.from(data)
+                  .map((m) => ChatMessage.fromSupabase(m, currentUserId))
+                  .toList();
               setState(() {
-                appState.chatMessages = list;
+                appState.setChatMessages(list);
                 _isLoading = false;
               });
             },

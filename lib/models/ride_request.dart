@@ -36,6 +36,26 @@ class RideRequest {
     );
   }
 
+  factory RideRequest.fromSupabase(Map<String, dynamic> json) {
+    final passager = json['profiles'] as Map<String, dynamic>? ?? {};
+    return RideRequest(
+      id: json['id']?.toString() ?? '',
+      rideId: json['trajet_id']?.toString() ?? '',
+      passengerId: json['passager_id']?.toString() ?? '',
+      passengerName: passager['nom_complet'] as String? ?? 'Passager',
+      passengerPhoto: passager['avatar_url'] as String? ??
+          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      passengerRating: (passager['note_moyenne'] as num?)?.toDouble() ?? 4.8,
+      passengerPhone: passager['telephone'] as String? ?? '+237 600000000',
+      pickupPoint: json['lieu_prise_en_charge'] as String? ?? 'Départ',
+      dropoffPoint: json['lieu_depot'] as String? ?? 'Arrivée',
+      seatsRequested: (json['nombre_places'] as num?)?.toInt() ?? 1,
+      priceTotal: (json['prix_total'] as num?)?.toInt() ?? 0,
+      status: json['statut'] as String? ?? 'pending',
+      timestamp: json['timestamp'] as String? ?? 'En direct',
+    );
+  }
+
   final String id;
 
   final String rideId;

@@ -22,6 +22,17 @@ class NotificationItem {
     );
   }
 
+  factory NotificationItem.fromSupabase(Map<String, dynamic> json) {
+    return NotificationItem(
+      id: json['id']?.toString() ?? '',
+      title: json['titre'] as String? ?? json['title'] as String? ?? 'Notification',
+      message: json['message'] as String? ?? json['contenu'] as String? ?? '',
+      timeAgo: json['timeAgo'] as String? ?? 'Récemment',
+      isRead: json['est_lu'] as bool? ?? json['isRead'] as bool? ?? false,
+      type: json['type'] as String? ?? 'system',
+    );
+  }
+
   final String id;
 
   final String title;

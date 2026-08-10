@@ -44,6 +44,29 @@ class UserProfile {
     );
   }
 
+  factory UserProfile.fromSupabase(Map<String, dynamic> json) {
+    return UserProfile(
+      id: json['id'] as String,
+      name: json['nom_complet'] as String? ?? json['name'] as String? ?? '',
+      phone: json['telephone'] as String? ?? json['phone'] as String? ?? '',
+      role: json['role'] as String? ?? 'passager',
+      avatarUrl: json['avatar_url'] as String?,
+      cniNumber: json['cni_numero'] as String?,
+      isCniUploaded: json['cni_photo_path'] as String? != null,
+      isCniVerified: json['is_cni_verified'] as bool? ?? false,
+      rating: (json['note_moyenne'] as num?)?.toDouble() ?? 4.8,
+      totalTrips: json['total_trips'] as int? ?? 12,
+      vehicleModel: json['vehicule_modele'] as String? ?? 'Toyota Yaris',
+      vehicleColor: json['vehicule_couleur'] as String? ?? 'Gris Argent',
+      vehiclePlate:
+          json['vehicule_immatriculation'] as String? ?? 'LT 482 AK',
+      isCarteGriseUploaded: json['carte_grise_path'] as String? != null,
+      isDriverVerified: json['is_driver_verified'] as bool? ?? false,
+      isVerificationPending: json['is_verification_pending'] as bool? ?? false,
+      totalSeats: json['total_seats'] as int? ?? 3,
+    );
+  }
+
   final String id;
 
   String name;

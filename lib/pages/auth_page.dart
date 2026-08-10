@@ -27,6 +27,53 @@ class _AuthPageState extends State<AuthPage> {
 
   bool _isLoading = false;
 
+  Future<void>? _signInWithGoogle() async {
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      final response = await SupabaseService().signInWithGoogle();
+      final user = response.user ?? SupabaseService().getCurrentUser();
+      if (user != null && mounted) {
+        final profile = await SupabaseService().getProfileModel(user.id);
+        final appState = AppState.of(context, listen: false);
+        if (profile != null) {
+          appState.setUser(profile);
+          appState.setUserRole(profile.role);
+          if (profile.name.isNotEmpty) {
+            GoRouter.of(context).go('/main');
+            return;
+          }
+        }
+
+        if (user.userMetadata != null) {
+          appState.updateProfile(
+            name: user.userMetadata['full_name'] as String? ??
+                user.userMetadata['name'] as String? ??
+                appState.user.name,
+            phone: appState.user.phone,
+          );
+        }
+        GoRouter.of(context).push('/role-select');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.red.shade700,
+            content: Text('Connexion Google échouée: ${e.toString()}'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void>? _sendOtp() async {
     final rawPhone = _phoneController.text.trim();
     if (rawPhone.isEmpty) {
@@ -89,21 +136,16 @@ class _AuthPageState extends State<AuthPage> {
       }
       final user = response.user ?? SupabaseService().getCurrentUser();
       if (user != null) {
-        final profile = await SupabaseService().getProfile(user.id);
+        final profile = await SupabaseService().getProfileModel(user.id);
         if (!mounted) {
           return;
         }
         final appState = AppState.of(context, listen: false);
         appState.updateProfile(phone: fullPhone);
         if (profile != null) {
-          final nom = profile['nom_complet'] as String? ?? '';
-          final role = profile['role'] as String? ?? 'passager';
-          appState.setUserRole(role);
-          if (nom.isNotEmpty) {
-            appState.user.name = nom;
-            appState.user.cniNumber = profile['cni_numero'] as String? ?? '';
-            appState.user.isCniUploaded =
-                (profile['cni_photo_path'] as String?)?.isNotEmpty == true;
+          appState.setUser(profile);
+          appState.setUserRole(profile.role);
+          if (profile.name.isNotEmpty) {
             GoRouter.of(context).go('/main');
             return;
           }
@@ -295,6 +337,43 @@ class _AuthPageState extends State<AuthPage> {
                 ),
               ],
               const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    foregroundColor: const Color(0xFF1F2937),
+                    backgroundColor: Colors.white,
+                  ),
+                  icon: const Icon(
+                    Icons.g_mobiledata,
+                    size: 24,
+                    color: Color(0xFF1F2937),
+                  ),
+                  label: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF1F2937),
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Se connecter avec Google',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                  onPressed: _isLoading ? null : _signInWithGoogle,
+                ),
+              ),
+              const SizedBox(height: 16),
               Center(
                 child: Container(
                   decoration: BoxDecoration(

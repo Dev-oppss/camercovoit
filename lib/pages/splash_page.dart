@@ -180,21 +180,16 @@ class _SplashPageState extends State<SplashPage> {
                     } else {
                       final user = SupabaseService().getCurrentUser();
                       if (user != null) {
-                        final profile = await SupabaseService().getProfile(
-                          user.id,
-                        );
+                        final profile =
+                            await SupabaseService().getProfileModel(user.id);
                         if (mounted) {
-                          if (profile != null &&
-                              (profile?['nom_complet'] as String? ?? '')
-                                  .isNotEmpty) {
+                          if (profile != null && profile.name.isNotEmpty) {
                             final appState = AppState.of(
                               context,
                               listen: false,
                             );
-                            appState.user.name = profile['nom_complet'];
-                            appState.user.phone =
-                                profile['telephone'] ?? user.phone ?? '';
-                            appState.setUserRole(profile['role'] ?? 'passager');
+                            appState.user = profile;
+                            appState.setUserRole(profile.role);
                             GoRouter.of(context).go('/main');
                             return;
                           }
