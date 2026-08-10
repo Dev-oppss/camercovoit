@@ -5,9 +5,149 @@
             "y": 200,
             "w": 393,
             "h": 808,
-            "widget": "const HomePage()",
+            "widget": "const SplashPage()",
             "deps": [
-                "lib/pages/home_page.dart"
+                "lib/pages/splash_page.dart"
+            ]
+        },
+        {
+            "x": 973,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const SplashPage()",
+            "deps": [
+                "lib/pages/splash_page.dart"
+            ]
+        },
+        {
+            "x": 500,
+            "y": 1120,
+            "w": 393,
+            "h": 808,
+            "widget": "const AuthPage()",
+            "deps": [
+                "lib/pages/auth_page.dart"
+            ]
+        },
+        {
+            "x": 973,
+            "y": 1120,
+            "w": 393,
+            "h": 808,
+            "widget": "const RoleSelectPage()",
+            "deps": [
+                "lib/pages/role_select_page.dart"
+            ]
+        },
+        {
+            "x": 1484,
+            "y": 200,
+            "w": 389,
+            "h": 808,
+            "widget": "const ProfileCompletionPage()",
+            "deps": [
+                "lib/pages/profile_completion_page.dart"
+            ]
+        },
+        {
+            "x": 1482,
+            "y": 1120,
+            "w": 393,
+            "h": 808,
+            "widget": "const DriverCompletionPage()",
+            "deps": [
+                "lib/pages/driver_completion_page.dart"
+            ]
+        },
+        {
+            "x": 2060,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const PassengerHomePage()",
+            "deps": [
+                "lib/pages/passenger_home_page.dart"
+            ]
+        },
+        {
+            "x": 2533,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const DriverHomePage()",
+            "deps": [
+                "lib/pages/driver_home_page.dart"
+            ]
+        },
+        {
+            "x": 2060,
+            "y": 1120,
+            "w": 393,
+            "h": 808,
+            "widget": "const TripTrackingPage()",
+            "deps": [
+                "lib/pages/trip_tracking_page.dart"
+            ]
+        },
+        {
+            "x": 2533,
+            "y": 1112,
+            "w": 393,
+            "h": 808,
+            "widget": "const TripFinishPage()",
+            "deps": [
+                "lib/pages/trip_finish_page.dart"
+            ]
+        },
+        {
+            "x": 3062,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const ChatPage()",
+            "deps": [
+                "lib/pages/chat_page.dart"
+            ]
+        },
+        {
+            "x": 3535,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const NotificationsPage()",
+            "deps": [
+                "lib/pages/notifications_page.dart"
+            ]
+        },
+        {
+            "x": 3062,
+            "y": 1112,
+            "w": 393,
+            "h": 808,
+            "widget": "const ProfilePage()",
+            "deps": [
+                "lib/pages/profile_page.dart"
+            ]
+        },
+        {
+            "x": 3535,
+            "y": 1112,
+            "w": 393,
+            "h": 808,
+            "widget": "const SettingsPage()",
+            "deps": [
+                "lib/pages/settings_page.dart"
+            ]
+        },
+        {
+            "x": 4001,
+            "y": 200,
+            "w": 393,
+            "h": 808,
+            "widget": "const MainNavigationPage()",
+            "deps": [
+                "lib/pages/main_navigation_page.dart"
             ]
         }
     ]
