@@ -1,17 +1,56 @@
-# covoit
+# camercovoit
 
-A new Flutter project.
+covoit est une application Flutter de covoiturage qui gère les rôles conducteur / passager, les messages, les profils et le suivi de trajet.
 
-## Getting Started
+## Fonctionnalités principales
 
-This project is a starting point for a Flutter application.
+- Rôles conducteur et passager
+- Gestion des offres et des demandes de trajets
+- Chat intégré entre passager et conducteur
+- Profil utilisateur et complétion de compte
+- Suivi et validation de trajet
 
-A few resources to get you started if this is your first Flutter project:
+## Installation
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. Assure-toi d’avoir Flutter installé : https://flutter.dev/docs/get-started/install
+2. Ouvre le projet :
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+cd "d:/Téléchargements/covoit"
+```
+
+3. Installe les dépendances :
+
+```bash
+flutter pub get
+```
+
+4. Lance l’application :
+
+```bash
+flutter run
+```
+
+## Structure du projet
+
+- `lib/` : code Flutter principal
+- `lib/pages/` : écrans de l’application
+- `lib/models/` : modèles de données
+- `lib/integrations/` : services tiers
+- `assets/` : ressources et polices
+- `android/`, `ios/`, `linux/`, `macos/`, `windows/`, `web/` : cibles multiplateformes
+
+## Remarques
+
+- Ne commite pas les fichiers générés automatiquement (`build/`, `.dart_tool/`, `*.iml`, etc.)
+- Le dépôt GitHub est disponible ici : https://github.com/Dev-oppss/camercovoit
+
+## Contribution
+
+1. Crée une branche pour ta fonctionnalité
+2. Fais tes modifications
+3. Ouvre une pull request
+
+---
+
+Pour en savoir plus sur Flutter : https://flutter.dev/docs
